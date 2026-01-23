@@ -1,19 +1,31 @@
 import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native'
 import React, { useState } from 'react'
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { createUserWithEmailAndPassword } from 'firebase/auth';
+import { auth, db } from '../firebase/config';
+import { ref, set } from 'firebase/database';
 
 export default function RegistroScreen({ navigation }: any) {
     const [correo, setCorreo] = useState("");
     const [nombre, setNombre] = useState("");
-    const [edad, setEdad] = useState("18");
+    const [edad, setEdad] = useState(18);
     const [contrasenia, setContrasenia] = useState("");
     const [mostrarPassword, setMostrarPassword] = useState(false);
     const [cargando, setCargando] = useState(false);
 
-    
+    const guardarUsuario = (uid: string) => {
+        set(ref(db, 'usuarios/' + uid), {
+            id: uid,
+            correo: correo,
+            nombre: nombre,
+            edad: edad || 18,
+
+        });
+    };
+
 
     const registro = () => {
-        // Validaciones
+        //validaciones
         if (!correo || !nombre || !edad || !contrasenia) {
             Alert.alert('Error', 'Por favor completa todos los campos');
             return;
@@ -24,27 +36,77 @@ export default function RegistroScreen({ navigation }: any) {
             return;
         }
 
-        if (parseInt(edad) < 13) {
+        if (edad < 13) {
             Alert.alert('Error', 'Debes tener al menos 13 años para registrarte');
+            return;
+        }
+
+        if (edad > 120) {
+            Alert.alert('Error', 'Por favor ingresa una edad válida');
             return;
         }
 
         setCargando(true);
 
-        // Simulación de registro (para desarrollo)
-        setTimeout(() => {
-            setCargando(false);
-            Alert.alert(
-                '¡Registro Exitoso!',
-                `Bienvenido ${nombre} a nuestra comunidad cinéfila\n\nCorreo: ${correo}\nEdad: ${edad}`,
-                [
-                    {
-                        text: 'Continuar',
-                        onPress: () => navigation.navigate("Login")
-                    }
-                ]
-            );
-        }, 1500);
+        createUserWithEmailAndPassword(auth, correo, contrasenia)
+            .then((userCredential) => {
+                //creando el usuario
+                const user = userCredential.user;
+
+                //guardamos la indormacion
+                guardarUsuario(user.uid);
+
+                Alert.alert(
+                    '¡Registro Exitoso!',
+                    `Bienvenido ${nombre} a nuestra comunidad cinéfila`,
+                    [
+                        {
+                            text: 'Continuar',
+                            onPress: () => navigation.navigate("Login")
+                        }
+                    ]
+                );
+            })
+            .catch((error) => {
+                setCargando(false);
+                const errorCode = error.code;
+                const errorMessage = error.message;
+
+                let titulo = "Error";
+                let mensaje = "Ocurrió un error al registrarse";
+
+                //manejandoe errores con switch
+                switch (errorCode) {
+                    case 'auth/email-already-in-use':
+                        titulo = 'Correo ya registrado';
+                        mensaje = 'Este correo electrónico ya está en uso. Intenta con otro o inicia sesión.';
+                        break;
+                    case 'auth/invalid-email':
+                        titulo = 'Correo inválido';
+                        mensaje = 'El formato del correo electrónico no es válido.';
+                        break;
+                    case 'auth/weak-password':
+                        titulo = 'Contraseña débil';
+                        mensaje = 'La contraseña debe tener al menos 6 caracteres.';
+                        break;
+                    case 'auth/network-request-failed':
+                        titulo = 'Error de conexión';
+                        mensaje = 'Verifica tu conexión a internet.';
+                        break;
+                    case 'auth/operation-not-allowed':
+                        titulo = 'Registro no habilitado';
+                        mensaje = 'El registro con correo y contraseña no está habilitado.';
+                        break;
+                    case 'auth/too-many-requests':
+                        titulo = 'Demasiados intentos';
+                        mensaje = 'Demasiados intentos de registro. Intenta más tarde.';
+                        break;
+                    default:
+                        mensaje = errorMessage;
+                        break;
+                }
+                Alert.alert(titulo, mensaje);
+            });
     };
 
     return (
@@ -58,9 +120,9 @@ export default function RegistroScreen({ navigation }: any) {
                     showsVerticalScrollIndicator={false}
                 >
 
-                    {/* Encabezado con temática */}
+                    {/*titulo*/}
                     <View style={styles.header}>
-                        <Text style={styles.icon}>🎬</Text>
+
                         <Text style={styles.title}>Crear Cuenta</Text>
                         <Text style={styles.subtitle}>
                             Únete a nuestra comunidad cinéfila
@@ -70,7 +132,7 @@ export default function RegistroScreen({ navigation }: any) {
                     {/* Formulario */}
                     <View style={styles.formContainer}>
 
-                        {/* Campo Correo */}
+                        {/*correo*/}
                         <View style={styles.inputGroup}>
                             <Text style={styles.label}>
                                 📧 Correo Electrónico
@@ -82,12 +144,12 @@ export default function RegistroScreen({ navigation }: any) {
                                 keyboardType="email-address"
                                 autoCapitalize="none"
                                 value={correo}
-                                onChangeText={setCorreo}
+                                onChangeText={(texto) => setCorreo(texto)}
                                 editable={!cargando}
                             />
                         </View>
 
-                        {/* Campo Nombre */}
+                        {/*nombre*/}
                         <View style={styles.inputGroup}>
                             <Text style={styles.label}>
                                 👤 Nombre Completo
@@ -98,12 +160,12 @@ export default function RegistroScreen({ navigation }: any) {
                                 placeholderTextColor="#888"
                                 keyboardType="default"
                                 value={nombre}
-                                onChangeText={setNombre}
+                                onChangeText={(texto) => setNombre(texto)}
                                 editable={!cargando}
                             />
                         </View>
 
-                        {/* Campo Edad */}
+                        {/*edad*/}
                         <View style={styles.inputGroup}>
                             <Text style={styles.label}>
                                 🎂 Edad
@@ -114,13 +176,13 @@ export default function RegistroScreen({ navigation }: any) {
                                 placeholderTextColor="#888"
                                 keyboardType="numeric"
                                 maxLength={3}
-                                value={edad}
-                                onChangeText={setEdad}
+                                value={edad.toString()}
+                                onChangeText={(texto) => setEdad(+texto)}
                                 editable={!cargando}
                             />
                         </View>
 
-                        {/* Campo Contraseña */}
+                        {/*contraseña*/}
                         <View style={styles.inputGroup}>
                             <Text style={styles.label}>
                                 🔒 Contraseña
@@ -132,7 +194,7 @@ export default function RegistroScreen({ navigation }: any) {
                                     placeholderTextColor="#888"
                                     secureTextEntry={!mostrarPassword}
                                     value={contrasenia}
-                                    onChangeText={setContrasenia}
+                                    onChangeText={(texto) => setContrasenia(texto)}
                                     editable={!cargando}
                                 />
                                 <TouchableOpacity
@@ -147,29 +209,13 @@ export default function RegistroScreen({ navigation }: any) {
                             </View>
                         </View>
 
-                        {/* Información adicional */}
-                        <View style={styles.infoBox}>
-                            <Text style={styles.infoText}>
-                                🎥 Tu perfil incluirá:
-                            </Text>
-                            <Text style={styles.infoItem}>
-                                • Lista de películas favoritas
-                            </Text>
-                            <Text style={styles.infoItem}>
-                                • Recomendaciones personalizadas
-                            </Text>
-                            <Text style={styles.infoItem}>
-                                • Seguimiento de películas vistas
-                            </Text>
-                        </View>
-
-                        {/* Botón de Registro */}
+                        {/*registarrse*/}
                         <TouchableOpacity
                             style={[
                                 styles.registerButton,
                                 cargando && styles.disabledButton
                             ]}
-                            onPress={registro}
+                            onPress={() => registro()}
                             disabled={cargando}
                             activeOpacity={0.9}
                         >
@@ -182,7 +228,7 @@ export default function RegistroScreen({ navigation }: any) {
                             )}
                         </TouchableOpacity>
 
-                        {/* Enlace a Login */}
+                        {/*enlace para login*/}
                         <TouchableOpacity
                             style={styles.loginLink}
                             onPress={() => navigation.navigate('Login')}
@@ -195,14 +241,13 @@ export default function RegistroScreen({ navigation }: any) {
                         </TouchableOpacity>
                     </View>
 
-                    {/* Pie de página con información */}
+                    {/*info*/}
                     <View style={styles.footer}>
                         <Text style={styles.footerText}>
                             Al registrarte aceptas nuestros{' '}
                             <Text style={styles.link}>Términos y Condiciones</Text>
                         </Text>
                     </View>
-
                 </ScrollView>
             </KeyboardAvoidingView>
         </SafeAreaView>
@@ -349,7 +394,8 @@ const styles = StyleSheet.create({
     },
     footer: {
         alignItems: 'center',
-        marginTop: 20,
+        marginTop: 10,
+        marginBottom: 38,
     },
     footerText: {
         color: '#666666',

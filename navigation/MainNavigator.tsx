@@ -6,8 +6,7 @@ import RegistroScreen from "../screens/RegistroScreen";
 import LoginScreen from "../screens/LoginScreen";
 import LeerScreen from "../screens/LeerScreen";
 import GuardarScreen from "../screens/GuardarScreen";
-import ActualizarScreen from "../screens/ActualizarScreen";
-import EliminarScreen from "../screens/EliminarScreen";
+import AntDesign from '@expo/vector-icons/AntDesign';
 
 const Stack = createStackNavigator();
 const Tab = createBottomTabNavigator();
@@ -17,7 +16,7 @@ function MyStack() {
         <Stack.Navigator
             screenOptions={{
                 headerStyle: {
-                    backgroundColor: "#37383a",
+                    backgroundColor: '#0f0c29',
                 },
                 headerTintColor: '#FFFFFF',
                 headerTitleStyle: {
@@ -37,8 +36,12 @@ function MyTab() {
     return (
         <Tab.Navigator
             screenOptions={{
+                tabBarStyle:{
+                    backgroundColor: '#0f0c29',
+                    borderTopColor: "transparent"
+                },
                 headerStyle: {
-                    backgroundColor: "#37383a",
+                    backgroundColor: '#0f0c29',
                 },
                 headerTintColor: '#FFFFFF',
                 headerTitleStyle: {
@@ -46,10 +49,11 @@ function MyTab() {
                 },
             }}
         >
-            <Tab.Screen name="Leer" component={LeerScreen} />
-            <Tab.Screen name="Guardar" component={GuardarScreen} />
-            <Tab.Screen name="Editar" component={ActualizarScreen} />
-            <Tab.Screen name="Eliminar" component={EliminarScreen} />
+            <Tab.Screen name="Leer" component={LeerScreen} 
+            options={{ tabBarIcon: () => <AntDesign name="unordered-list" size={24} color="white" />, title:"Mis peliculas" }}/>
+            <Tab.Screen name="Guardar" component={GuardarScreen}
+            options={{ tabBarIcon: () => <AntDesign name="plus" size={24} color="white" />, title:"Agregar peliculas" }}/>
+            
         </Tab.Navigator>
     )
 }
